@@ -6,14 +6,23 @@ def analyze_video_accuracy():
     # --- 1. CONFIGURATION ---
     VIDEO_PATH = 'aruco_test_walk.mp4'  # Replace with your video file
     KNOWN_DISTANCE = 2.0                # The real-world distance (meters)
-    MARKER_SIZE = 0.10                  # The real size of the printed marker (meters)
+    MARKER_SIZE = 0.175                  # The real size of the printed marker (meters)
     ARUCO_DICT_TYPE = aruco.DICT_5X5_100
 
     # --- 2. CALIBRATION DATA ---
     # (Use your 'calibrate_camera.py' output here for real results)
     # Using dummy values for now so the code runs:
-    camera_matrix = np.array([[1000, 0, 640], [0, 1000, 360], [0, 0, 1]], dtype=float)
-    dist_coeffs = np.zeros((5, 1))
+    #camera_matrix = np.array([[1000, 0, 640], [0, 1000, 360], [0, 0, 1]], dtype=float)
+    #dist_coeffs = np.zeros((5, 1))
+    camera_matrix = np.array([
+                [3474.0428, 0.0000, 1926.9012],
+                [0.0000, 3520.3273, 1197.3080],
+                [0.0000, 0.0000, 1.0000],
+        ], dtype=np.float32)
+
+    dist_coeffs = np.array([
+            [0.6970, -6.3136, 0.0139, -0.0046, 20.2524]
+        ], dtype=np.float32)
 
     # --- 3. SETUP ---
     cap = cv2.VideoCapture(VIDEO_PATH)

@@ -20,14 +20,19 @@ def calibrate_camera():
     # Arrays to store object points and image points from all the images.
     objpoints = [] # 3d point in real world space
     imgpoints = [] # 2d points in image plane.
-
-    cap = cv2.VideoCapture(0)
+    VIDEO_PATH = "20190625_193016.mp4"
+    cap = cv2.VideoCapture(VIDEO_PATH)
     print(f"Searching for chessboard with dimensions {CHECKERBOARD}...")
     print("Press 'c' to capture a frame. Capture at least 15 frames.")
     print("Press 'q' when finished capturing to calculate calibration.")
 
     count = 0
 
+    frame_width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+    frame_height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+
+    print(f"Frame width: {frame_width}")
+    print(f"Frame height: {frame_height}")
     while True:
         ret, frame = cap.read()
         if not ret:
@@ -45,21 +50,21 @@ def calibrate_camera():
         display_frame = frame.copy()
 
         # If found, add object points, image points
-        if ret_corners:
+        #if ret_corners:
             # Draw and display the corners
-            cv2.drawChessboardCorners(display_frame, CHECKERBOARD, corners, ret_corners)
-            cv2.putText(display_frame, "Board Detected! Press 'c' to save", (20, 50), 
-                        cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
+            #cv2.drawChessboardCorners(display_frame, CHECKERBOARD, corners, ret_corners)
+            #cv2.putText(display_frame, "Board Detected! Press 'c' to save", (20, 50), 
+         #               cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
 
-        cv2.putText(display_frame, f"Captured: {count}", (20, size[0] - 20), 
-                    cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 255), 2)
+        #cv2.putText(display_frame, f"Captured: {count}", (20, frame_width - 20), 
+        #            cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 255), 2)
         
-        cv2.imshow('Calibration', display_frame)
+        #cv2.imshow('Calibration', display_frame)
 
         key = cv2.waitKey(1)
         
         # Capture logic
-        if key & 0xFF == ord('c') and ret_corners:
+        if ret_corners:
             objpoints.append(objp)
             
             # Refine corner locations for higher accuracy

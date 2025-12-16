@@ -20,8 +20,8 @@ After printing, use a ruler to verify the black square is exactly 10cm.
 
 def create_calibrated_pdf():
     # --- CONFIGURATION ---
-    MARKER_SIZE_CM = 10.0   # The size of the black square edge
-    PDF_FILENAME = "aruco_markers_10cm.pdf"
+    MARKER_SIZE_CM = 17.5   # The size of the black square edge
+    PDF_FILENAME = f'aruco_markers_{int(MARKER_SIZE_CM)}cm.pdf'
     
     # 1. Generate the Marker Images (High Res) using OpenCV
     aruco_dict = aruco.getPredefinedDictionary(aruco.DICT_5X5_100)
@@ -45,7 +45,7 @@ def create_calibrated_pdf():
     marker_size_pts = MARKER_SIZE_CM * 10 * mm # Convert cm to PDF points
     x_pos = (width - marker_size_pts) / 2
     
-    current_y = height - 50 * mm - marker_size_pts # Start near top
+    current_y = height - 15 * mm - marker_size_pts # Start near top
 
     # 3. Draw Markers on PDF
     for m_id, fname in img_names:
@@ -63,10 +63,11 @@ def create_calibrated_pdf():
         # Add Label Text
         c.setFont("Helvetica", 12)
         c.drawString(x_pos, current_y - padding - 15, f"ID: {m_id} | Size: {MARKER_SIZE_CM}cm")
-        c.drawString(x_pos, current_y - padding - 30, "Do NOT scale when printing. Select 'Actual Size'.")
+        #c.drawString(x_pos, current_y - padding - 30, "Do NOT scale when printing. Select 'Actual Size'.")
 
         # Move down for the next marker
-        current_y -= (marker_size_pts + 60 * mm)
+        c.showPage()
+        #current_y -= (marker_size_pts + 30 * mm)
 
     c.save()
 

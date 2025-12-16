@@ -38,13 +38,14 @@ def track_and_log():
     
     # Map IDs to real-world sizes (in meters)
     marker_sizes = {
-        1: 0.20, # ID 1 is 20cm
-        2: 0.05  # ID 2 is 5cm
+        1: 0.175, # ID 1 is 20cm
+        2: 0.175  # ID 2 is 5cm
     }
-    default_size = 0.10 
+    default_size = 0.175 
 
     # --- 2. SETUP CSV LOGGING ---
     filename = "tracking_data.csv"
+    VIDEO_FILENAME = "tracking_output.mp4"
     csv_file = open(filename, mode='w', newline='')
     csv_writer = csv.writer(csv_file)
     
@@ -54,7 +55,14 @@ def track_and_log():
     print(f"Logging data to {filename}...")
 
     # --- 3. CAMERA SETUP ---
-    cap = cv2.VideoCapture(0)
+    VIDEO_PATH = "20190625_211250.mp4"
+    cap = cv2.VideoCapture(VIDEO_PATH)
+    frame_width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+    frame_height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    fps = 60.0 # Standard webcam FPS
+
+    fourcc = cv2.VideoWriter_fourcc(*'mp4v')
+    out = cv2.VideoWriter(VIDEO_FILENAME, fourcc, fps, (frame_width, frame_height))
     
     # Define dictionary
     aruco_dict = aruco.getPredefinedDictionary(ARUCO_DICT_TYPE)
@@ -69,11 +77,14 @@ def track_and_log():
     
     # REPLACE THESE WITH YOUR CALIBRATION RESULTS FOR ACCURACY
     camera_matrix = np.array([
-        [focal_length, 0, center[0]],
-        [0, focal_length, center[1]],
-        [0, 0, 1]
-    ], dtype="double")
-    dist_coeffs = np.zeros((4, 1)) 
+            [3474.0428, 0.0000, 1926.9012],
+            [0.0000, 3520.3273, 1197.3080],
+            [0.0000, 0.0000, 1.0000],
+    ], dtype=np.float32)
+
+    dist_coeffs = np.array([
+    [0.6970, -6.3136, 0.0139, -0.0046, 20.2524]
+], dtype=np.float32)
     # -------------------------------------------
 
     while True:
@@ -82,26 +93,23 @@ def track_and_log():
             break
 
         gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-        
-        # Detect markers
         corners, ids, rejected = aruco.detectMarkers(gray, aruco_dict, parameters=parameters)
 
         if ids is not None:
             aruco.drawDetectedMarkers(frame, corners, ids)
 
             for i, marker_id in enumerate(ids):
-                # Get size and estimate pose
                 current_size = marker_sizes.get(marker_id[0], default_size)
-                rvec, tvec, _ = aruco.estimatePoseSingleMarkers([corners[i]], current_size, camera_matrix, dist_coeffs)
+                
+                # Pose Estimation
+                rvecs, tvecs, _ = aruco.estimatePoseSingleMarkers([corners[i]], current_size, camera_matrix, dist_coeffs)
+                rvec = rvecs[0]
+                tvec = tvecs[0]
 
-                # Unpack rvec and tvec
-                rvec = rvec[0]
-                tvec = tvec[0]
-
-                # Draw Axis
+                # Draw Axis (6DoF)
                 cv2.drawFrameAxes(frame, camera_matrix, dist_coeffs, rvec, tvec, current_size)
 
-                # Calculate Data
+                # Calculate Angles & Distance
                 pitch, yaw, roll = get_orientation(rvec)
                 x, y, z = tvec[0]
                 distance = np.sqrt(x**2 + y**2 + z**2)
@@ -109,36 +117,34 @@ def track_and_log():
                 # Timestamp
                 current_time = datetime.now().strftime("%H:%M:%S.%f")[:-3]
 
-                # --- 4. WRITE TO CSV ---
-                # We save: Time, ID, Dist, Yaw, Pitch, Roll, X, Y, Z
+                # Log to CSV
                 data_row = [
-                    current_time, 
-                    marker_id[0], 
-                    f"{distance:.3f}", 
-                    f"{yaw:.1f}", 
-                    f"{pitch:.1f}", 
-                    f"{roll:.1f}",
-                    f"{x:.3f}",
-                    f"{y:.3f}",
-                    f"{z:.3f}"
+                    current_time, marker_id[0], 
+                    f"{distance:.3f}", f"{yaw:.1f}", f"{pitch:.1f}", f"{roll:.1f}",
+                    f"{x:.3f}", f"{y:.3f}", f"{z:.3f}"
                 ]
                 csv_writer.writerow(data_row)
 
-                # Display info on screen
-                cv2.putText(frame, f"ID:{marker_id[0]} Dist:{distance:.2f}m Yaw:{yaw:.0f}", 
-                            (int(corners[i][0][0][0]), int(corners[i][0][0][1]) - 10), 
+                # Visual Overlay
+                text = f"ID:{marker_id[0]} Dist:{distance:.2f}m Yaw:{yaw:.0f}"
+                cv2.putText(frame, text, (int(corners[i][0][0][0]), int(corners[i][0][0][1]) - 10), 
                             cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 2)
 
-        cv2.imshow('ArUco Logger', frame)
+        # --- SAVE FRAME TO VIDEO FILE ---
+        out.write(frame)
+
+        # Display
+        cv2.imshow('ArUco Recorder', frame)
 
         if cv2.waitKey(1) & 0xFF == ord('q'):
             break
 
-    # Clean up
+    # Cleanup
     cap.release()
+    out.release() # Finish saving video
+    csv_file.close() # Finish saving CSV
     cv2.destroyAllWindows()
-    csv_file.close()
-    print("Log file saved.")
+    print("Recording finished.")
 
 if __name__ == "__main__":
     track_and_log()
